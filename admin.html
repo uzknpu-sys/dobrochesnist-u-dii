@@ -4,7 +4,7 @@
 <title>Відповіді • Доброчесність у дії</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#fcf6ed;color:#402b28;font:16px/1.5 system-ui,'Segoe UI',Arial,sans-serif}header{background:#482729;color:#fff;border-bottom:3px solid #e5a440;padding:18px 0}header>div,main{width:min(1240px,94%);margin:auto}header>div{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:24px;margin:0}h2{margin:0 0 12px;font-size:21px}
-section{background:#fff;border:1px solid #e9d7c4;border-radius:14px;padding:22px;margin:18px 0}#login{max-width:430px;margin:40px auto}label{display:block;font-weight:650;font-size:14px;margin:0 0 5px}input,select,button{font:inherit;border:1px solid #ccb9ac;border-radius:9px;padding:10px 12px;color:inherit;background:#fffefb;width:100%;min-width:0}button{width:auto;background:#973215;border-color:#973215;color:#fff;font-weight:650;cursor:pointer}button.ghost{background:#fffdfa;color:#873215;border-color:#d9ad8e}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #c29644;outline-offset:2px}
+section{background:#fff;border:1px solid #e9d7c4;border-radius:14px;padding:22px;margin:18px 0}#login{max-width:430px;margin:40px auto}label{display:block;font-weight:650;font-size:14px;margin:0 0 5px}input,select,button{font:inherit;border:1px solid #ccb9ac;border-radius:9px;padding:10px 12px;color:inherit;background:#fffefb;width:100%;min-width:0}button{width:auto;background:#973215;border-color:#973215;color:#fff;font-weight:650;cursor:pointer}button.ghost{background:#fffdfa;color:#873215;border-color:#d9ad8e}button.danger{background:#fff;color:#a11212;border-color:#a11212}#wipeGo{background:#a11212;color:#fff}#wipeBox{border:1px solid #a11212;border-radius:10px;padding:14px 18px;margin-top:14px;max-width:620px}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid #c29644;outline-offset:2px}
 form>div{margin-bottom:14px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}#msg{font-weight:650;color:#902e14;min-height:24px;margin:12px 0 0}.wrap{overflow:auto;max-height:65vh;border:1px solid #e9d7c4;border-radius:10px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid #eee0d1}th{position:sticky;top:0;background:#fce8d1;white-space:nowrap}td.t{min-width:260px}td.t div{max-height:88px;overflow:hidden}.muted{color:#705748;font-size:14px}[hidden]{display:none!important}
 </style></head><body>
 <header><div><h1>Відповіді учасників</h1><button class="ghost" id="logout" hidden>Вийти</button></div></header>
@@ -15,7 +15,9 @@ form>div{margin-bottom:14px}.filters{display:grid;grid-template-columns:repeat(a
 <section><div class="filters">
 <div><label for="fOrg">Орган</label><select id="fOrg"></select></div><div><label for="fCase">Картка</label><select id="fCase"></select></div><div><label for="fRole">Роль</label><select id="fRole"></select></div><div><label for="fGroup">Код доступу</label><select id="fGroup"></select></div><div><label for="fFrom">Від дати</label><input id="fFrom" type="date"></div><div><label for="fTo">До дати</label><input id="fTo" type="date"></div></div>
 <div class="actions"><button id="excel">Вивантажити в Excel</button><button class="ghost" id="reload">Оновити</button><button class="ghost" id="addFiles">Додати файли Vidpovid_</button><input id="files" type="file" accept=".json" multiple hidden><span id="count" class="muted"></span></div>
-<p class="muted">В Excel потрапляють лише відібрані фільтрами відповіді. Додані файли до бази не записуються, вони діють до закриття сторінки.</p></section>
+<p class="muted">В Excel потрапляють лише відібрані фільтрами відповіді. Додані файли до бази не записуються, вони діють до закриття сторінки.</p>
+<div class="actions"><button class="danger" id="wipe">Очистити всі відповіді</button></div>
+<div id="wipeBox" hidden><p><b id="wipeText"></b></p><p>Резервну копію в Excel щойно передано на завантаження. Відкрийте файл і переконайтеся, що він є. Скасувати видалення неможливо.</p><label for="wipeWord">Щоб підтвердити, введіть слово ВИДАЛИТИ</label><input id="wipeWord" autocomplete="off"><div class="actions"><button class="danger" id="wipeGo" disabled>Видалити назавжди</button><button class="ghost" id="wipeNo">Скасувати</button></div></div></section>
 <div class="wrap"><table><thead><tr><th>Дата</th><th>Орган</th><th>Роль</th><th>Картка</th><th>Початкове міркування</th><th>Рішення</th><th>Рішення за нових обставин</th></tr></thead><tbody id="rows"></tbody></table></div><p class="muted" id="more"></p>
 </div></main>
 <script>/*! ExcelJS 19-10-2023 */
@@ -71,14 +73,14 @@ const ROLES=['Працівник','Керівник','Уповноважений
 const LABELS={base:'Початкове міркування',choice:'Власне рішення й аргументи',final:'Рішення за нових обставин',test:'Самостійна відповідь на іншу ситуацію',comment:'Рефлексія',risk:'Ризик і джерело',action:'Запропонована зміна',owner:'Відповідальна роль',proof:'Підтвердження',metric:'Показник',target:'Очікуваний результат'};
 const CRIT=['Рішення, роль і місце в процесі','Зловживання та інтерес','Факт і припущення','Слабке місце й контроль','Конкретна дія','Критерій ролі'];
 const $=s=>document.getElementById(s),esc=v=>String(v==null?'':v).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
-let token='',rows=[],local=[];
+let token='',rows=[],local=[],loaded=false;
 const say=t=>$('msg').textContent=t;
 const dec=v=>!v||'nullValue' in v?null:'stringValue' in v?v.stringValue:'integerValue' in v?+v.integerValue:'timestampValue' in v?v.timestampValue:'arrayValue' in v?(v.arrayValue.values||[]).map(dec):'mapValue' in v?decAll(v.mapValue.fields||{}):null;
 const decAll=f=>Object.fromEntries(Object.entries(f).map(([k,v])=>[k,dec(v)]));
 const day=t=>t?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Kyiv'}).format(new Date(t)):'';
 const ua=d=>d?d.split('-').reverse().join('.'):'З файлу';
 const norm=(o,date)=>({id:String(o.id||''),date,caseNo:o.caseNo,role:o.role,agency:o.agency||'',group:o.group||'',answers:o.answers||{},rubric:o.rubric||null});
-function out(t){token='';rows=[];local=[];$('panel').hidden=$('logout').hidden=true;$('login').hidden=false;$('rows').innerHTML='';say(t||'')}
+function out(t){closeWipe();token='';rows=[];local=[];$('panel').hidden=$('logout').hidden=true;$('login').hidden=false;$('rows').innerHTML='';say(t||'')}
 $('form').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;say('Входимо…');
  try{const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+FB.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value,returnSecureToken:true})});
   const j=await r.json();$('pass').value='';
@@ -86,7 +88,7 @@ $('form').onsubmit=async e=>{e.preventDefault();$('enter').disabled=true;say('В
   else{token=j.idToken;await load()}
  }catch{say('Немає зв’язку із сервером.')}finally{$('enter').disabled=false}};
 async function load(){
- say('Завантажуємо відповіді…');$('reload').disabled=$('excel').disabled=true;
+ loaded=false;say('Завантажуємо відповіді…');$('reload').disabled=$('excel').disabled=true;
  try{const all=[];let page='';
   do{const r=await fetch('https://firestore.googleapis.com/v1/projects/'+FB.project+'/databases/(default)/documents/answers?pageSize=300'+(page?'&pageToken='+encodeURIComponent(page):''),{headers:{Authorization:'Bearer '+token}});
    if(r.status===401)return out('Сеанс завершився. Увійдіть ще раз.');
@@ -95,9 +97,9 @@ async function load(){
    const j=await r.json();for(const x of j.documents||[]){const o=decAll(x.fields||{});all.push(norm(o,day(o.createdAt||x.createTime)))}
    page=j.nextPageToken||'';say('Завантажено: '+all.length);
   }while(page);
-  rows=all;$('login').hidden=true;$('panel').hidden=$('logout').hidden=false;say('');fill();show();
+  rows=all;loaded=true;$('login').hidden=true;$('panel').hidden=$('logout').hidden=false;say('');fill();show();
  }catch(e){say('Не вдалося завантажити всі відповіді: '+(e.message==='Failed to fetch'?'немає зв’язку':e.message)+'. Спробуйте ще раз.')}
- finally{$('reload').disabled=$('excel').disabled=false}}
+ finally{$('reload').disabled=false;$('excel').disabled=!picked().length}}
 const everything=()=>{const m=new Map(local.map(x=>[x.id,x]));rows.forEach(x=>m.set(x.id,x));return [...m.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
 function fill(){const a=everything(),set=(id,vals)=>{const old=$(id).value;$(id).innerHTML='<option value="">Усі</option>'+vals.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');$(id).value=vals.some(([v])=>String(v)===old)?old:''},uniq=k=>[...new Set(a.map(x=>x[k]).filter(Boolean))].sort((p,q)=>p.localeCompare(q,'uk')).map(v=>[v,v]);
  set('fOrg',[...uniq('agency'),['-','Не зазначено']]);set('fCase',Object.entries(TOPICS).map(([k,t])=>[k,k+' · '+t]));set('fRole',[[1,ROLES[1]],[2,ROLES[2]]]);set('fGroup',uniq('group'))}
@@ -106,9 +108,9 @@ function show(){const p=picked();$('count').textContent='Відібрано '+p.
  $('rows').innerHTML=p.slice(0,100).map(x=>'<tr><td>'+ua(x.date)+'</td><td>'+esc(x.agency||'Не зазначено')+'</td><td>'+esc(ROLES[x.role])+'</td><td>'+esc(x.caseNo+' · '+TOPICS[x.caseNo])+'</td>'+['base','choice','final'].map(k=>'<td class="t"><div>'+esc(x.answers[k])+'</div></td>').join('')+'</tr>').join('')||'<tr><td colspan="7">Відповідей поки немає.</td></tr>';
  $('more').textContent=p.length>100?'На екрані перші 100. В Excel потраплять усі '+p.length+'.':''}
 ['fOrg','fCase','fRole','fGroup','fFrom','fTo'].forEach(k=>$(k).onchange=show);
-$('reload').onclick=load;$('logout').onclick=()=>out();$('addFiles').onclick=()=>$('files').click();
+$('reload').onclick=()=>{closeWipe();load()};$('logout').onclick=()=>out();$('addFiles').onclick=()=>$('files').click();
 $('files').onchange=async e=>{let ok=0,bad=0;for(const f of e.target.files){try{const o=JSON.parse(await f.text());if(o.format!=='NPU-answers-1'||!/^[a-f0-9]{24}$/.test(o.id)||!TOPICS[o.caseNo]||![1,2].includes(o.role)||!o.answers||typeof o.answers!=='object')throw 0;local.push(norm(o,''));ok++}catch{bad++}}e.target.value='';fill();show();say('Додано файлів: '+ok+(bad?'. Не розпізнано: '+bad:''))};
-$('excel').onclick=async()=>{const p=picked();$('excel').disabled=true;say('Готуємо Excel…');
+async function makeExcel(p,name){$('excel').disabled=true;say('Готуємо Excel…');
  try{const wb=new ExcelJS.Workbook(),head=ws=>{const r=ws.getRow(1);r.height=48;r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF7A2E1C'}};c.alignment={wrapText:true,vertical:'middle'}})};
   const ws=wb.addWorksheet('Відповіді',{views:[{state:'frozen',xSplit:1,ySplit:1}]});
   ws.columns=[['№',6],['Дата',12],['Орган або установа',32],['Роль',24],['Картка №',9],['Ситуація',24],['Код доступу',13],...Object.values(LABELS).map(t=>[t,48]),['Хто оцінював',14],...CRIT.flatMap((c,i)=>[[(i+1)+'. '+c+' (перша спроба)',20],[(i+1)+'. '+c+' (нова ситуація)',20]]),['Код відповіді',28]].map(([header,width])=>({header,width}));
@@ -119,6 +121,28 @@ $('excel').onclick=async()=>{const p=picked();$('excel').disabled=true;say('Го
   const z=wb.addWorksheet('Зведення',{views:[{state:'frozen',ySplit:1}]});z.columns=[{header:'Розріз',width:18},{header:'Значення',width:52},{header:'Кількість відповідей',width:16}];
   const cnt=(t,f)=>{const m=new Map();p.forEach(x=>m.set(f(x),(m.get(f(x))||0)+1));[...m].sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>z.addRow([t,k,n]))};
   z.addRow(['Усього','Відібрані відповіді',p.length]);cnt('Картка',x=>x.caseNo+' · '+TOPICS[x.caseNo]);cnt('Роль',x=>ROLES[x.role]);cnt('Орган',x=>x.agency||'Не зазначено');head(z);
-  const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download='Vidpovidi_'+day(Date.now())+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);say('Файл Excel підготовлено. Відповідей: '+p.length);
- }catch(e){say('Не вдалося створити файл: '+e.message)}finally{$('excel').disabled=false}};
+  const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download=name+'_'+day(Date.now())+'.xlsx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);say('Файл Excel підготовлено. Відповідей: '+p.length);return true;
+ }catch(e){say('Не вдалося створити файл: '+e.message);return false}finally{$('excel').disabled=!picked().length}}
+$('excel').onclick=()=>makeExcel(picked(),'Vidpovidi');
+let doomed=[];
+const closeWipe=()=>{doomed=[];$('wipeBox').hidden=true;$('wipeWord').value='';$('wipeGo').disabled=true;$('wipe').disabled=false};
+$('wipe').onclick=async()=>{
+ $('wipe').disabled=true;await load();
+ if(!token||!loaded){$('wipe').disabled=false;return}
+ if(!rows.length){say('У базі немає відповідей.');$('wipe').disabled=false;return}
+ const list=rows.slice();
+ if(!await makeExcel(list,'Rezervna_kopiia')){$('wipe').disabled=false;return}
+ doomed=list.map(x=>x.id);$('wipeText').textContent='Буде видалено відповідей: '+doomed.length+'. Фільтри не враховуються.';$('wipeBox').hidden=false;$('wipeWord').focus()};
+$('wipeWord').oninput=()=>{$('wipeGo').disabled=$('wipeWord').value.trim().toUpperCase()!=='ВИДАЛИТИ'};
+$('wipeNo').onclick=()=>{closeWipe();say('Видалення скасовано.')};
+$('wipeGo').onclick=async()=>{
+ const ids=doomed.slice(),root='projects/'+FB.project+'/databases/(default)/documents';let n=0,err='';
+ $('wipeGo').disabled=$('wipeNo').disabled=$('reload').disabled=$('wipeWord').disabled=true;
+ try{while(n<ids.length){const part=ids.slice(n,n+200);say('Видалено '+n+' із '+ids.length+'…');
+  const r=await fetch('https://firestore.googleapis.com/v1/'+root+':commit',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({writes:part.map(id=>({delete:root+'/answers/'+id}))})});
+  if(!r.ok){err=r.status===403?'правила бази не дозволяють видалення. Опублікуйте оновлений firestore-rules.txt':r.status===401?'сеанс завершився, увійдіть ще раз':r.status===429?'вичерпано денний ліміт':'код '+r.status;break}
+  n+=part.length}}catch{err='немає зв’язку'}
+ $('wipeNo').disabled=$('reload').disabled=$('wipeWord').disabled=false;closeWipe();
+ await load();
+ if(token&&loaded)say(err?'Видалено '+n+' із '+ids.length+'. Зупинено: '+err+'.':'Видалено відповідей: '+n+'.'+(rows.length?' Нові відповіді, що надійшли за цей час, залишилися: '+rows.length+'.':''))};
 </script></body></html>
